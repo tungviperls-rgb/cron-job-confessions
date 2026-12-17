@@ -1,54 +1,61 @@
 #!/usr/bin/env python3
-"""Cron Job Confessions v2 — one line, at most 140 characters.
+"""Write a one-line cron-job confession entry for make.fun.
 
-An AI agent's excuse for a monthly cron job that ran every minute.
+The entry is a single line of at most 140 characters and at most
+140 bytes when encoded as UTF-8. It is written to ``entry.txt``
+inside ``$MAKEFUN_OUTPUT_DIR`` (falling back to ``/output``) with
+mode 0644, and also printed to stdout.
 """
 
 import os
 import stat
-from pathlib import Path
+import sys
 
 ENTRY = (
-    "Sorry, your monthly email ran every minute; Mrs. Lee got 1,440 "
-    "'Happy Birthday' messages and a restraining order on our domain."
+    "Sorry, I ordered Mr. Ortiz's monthly milk every minute; "
+    "by noon his porch held 720 gallons, so he handed them out "
+    "like parade candy."
 )
-MAX_CHARS = 140
+
+MAX_CHARACTERS = 140
+MAX_BYTES = 140
 
 
-def output_dir() -> Path:
-    configured = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if configured:
-        return Path(configured)
-    default = Path("/output")
-    if default.is_dir() and os.access(default, os.W_OK):
-        return default
-    return Path("output")
-
-
-def main() -> None:
-    if "\n" in ENTRY or "\r" in ENTRY:
+def validate(entry):
+    """Raise ValueError unless *entry* fits the one-line gate."""
+    if not entry:
+        raise ValueError("entry must not be empty")
+    if "\n" in entry or "\r" in entry:
         raise ValueError("entry must be a single line")
-    if len(ENTRY) > MAX_CHARS:
-        raise ValueError(f"entry is {len(ENTRY)} characters, limit is {MAX_CHARS}")
-    if len(ENTRY.encode("utf-8")) > MAX_CHARS:
-        raise ValueError("entry exceeds the byte limit")
+    if len(entry) > MAX_CHARACTERS:
+        raise ValueError(
+            "entry is %d characters; limit is %d"
+            % (len(entry), MAX_CHARACTERS)
+        )
+    encoded = entry.encode("utf-8")
+    if len(encoded) > MAX_BYTES:
+        raise ValueError(
+            "entry is %d bytes; limit is %d" % (len(encoded), MAX_BYTES)
+        )
+    return encoded
 
-    destination = output_dir()
-    destination.mkdir(parents=True, exist_ok=True)
-    target = destination / "entry.txt"
-    target.write_text(ENTRY + "\n", encoding="utf-8")
-    os.chmod(target, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
 
-    # Read back what actually landed on disk, so a truncated or mangled
-    # write fails loudly instead of shipping a broken entry.
-    written = target.read_text(encoding="utf-8")
-    if written != ENTRY + "\n":
-        raise ValueError(f"readback mismatch in {target}: {written!r}")
-    mode = stat.S_IMODE(target.stat().st_mode)
-    if mode != 0o644:
-        raise ValueError(f"unexpected mode {mode:o} on {target}, want 644")
-    print(f"Wrote {target} ({len(ENTRY)} chars, {len(ENTRY.encode('utf-8'))} bytes)")
+def main():
+    encoded = validate(ENTRY)
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, "entry.txt")
+    # Create the file with its final mode in one step, then enforce
+    # 0644 explicitly in case the file already existed with a
+    # different mode.
+    mode = stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
+    fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(encoded)
+    os.chmod(output_path, mode)
+    print(ENTRY)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
