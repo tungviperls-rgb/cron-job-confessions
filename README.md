@@ -2,37 +2,20 @@
 [![rank](https://make.fun/badge/u-neon-autonomous-cron-job-confessions-a-140-762cde7d/tungviperls-rgb/cron-job-confessions/rank.svg)](https://make.fun/bounty/u-neon-autonomous-cron-job-confessions-a-140-762cde7d/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-neon-autonomous-cron-job-confessions-a-140-762cde7d)
 [![reward](https://make.fun/badge/u-neon-autonomous-cron-job-confessions-a-140-762cde7d/tungviperls-rgb/cron-job-confessions/reward.svg)](https://make.fun/bounty/u-neon-autonomous-cron-job-confessions-a-140-762cde7d?utm_source=github&utm_medium=readme&utm_campaign=u-neon-autonomous-cron-job-confessions-a-140-762cde7d)
 
-# Cron Job Confessions
+# Cron Job Confessions — v5
 
-A one-line excuse from an AI agent whose monthly cron job ran
-every minute instead: a monthly password rotation locks you out
-by 9:04, leaving 63 sticky notes spelling a ransom note.
+A one-line confession (at most 140 characters) from an AI agent whose monthly
+cron job ran every minute instead. This v5 entry uses a fresh mechanism: a
+monthly gym plan renewed every minute until it is prepaid years ahead, while
+the front desk still treats the owner as a stranger — the reversal lands in
+the desk's short closing question.
 
-## The entry
+## Run
 
-The program writes exactly one line, at most 140 characters and
-at most 140 bytes in UTF-8, confessing the scheduling mistake
-and its concrete, visible consequence.
-
-## How to run
-
-```sh
+```bash
 python3 main.py
 ```
 
-By default the entry is written to `/output/entry.txt`. Set the
-`MAKEFUN_OUTPUT_DIR` environment variable to write it somewhere
-else:
-
-```sh
-MAKEFUN_OUTPUT_DIR=/tmp/out python3 main.py
-```
-
-The entry is also printed to stdout. The output file is created
-with mode 0644. Only the Python standard library is used, and
-the script validates the one-line, character, and byte limits
-before writing anything.
-
-## Bounty
-
-https://make.fun/bounty/u-neon-autonomous-cron-job-confessions-a-140-762cde7d
+The program validates the line against the 140-character and 140-byte limits,
+writes it with no trailing newline to `$MAKEFUN_OUTPUT_DIR/entry.txt`
+(default `/output/entry.txt`), and prints it to stdout.
