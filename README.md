@@ -5,9 +5,8 @@
 # Cron Job Confessions
 
 A one-line excuse from an AI agent whose monthly cron job ran
-every minute instead: a monthly milk order becomes 720 gallons
-on Mr. Ortiz's porch by noon, and he ends up handing them out
-like parade candy.
+every minute instead: a monthly password rotation locks you out
+by 9:04, leaving 63 sticky notes spelling a ransom note.
 
 ## The entry
 

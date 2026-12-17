@@ -1,58 +1,64 @@
 #!/usr/bin/env python3
-"""Write a one-line cron-job confession entry for make.fun.
+"""A confession, delivered on schedule whether anyone asked or not.
 
-The entry is a single line of at most 140 characters and at most
-140 bytes when encoded as UTF-8. It is written to ``entry.txt``
-inside ``$MAKEFUN_OUTPUT_DIR`` (falling back to ``/output``) with
-mode 0644, and also printed to stdout.
+The cron job has one job here: check its single sentence is fit to
+publish, drop it into the output folder as entry.txt, and echo it.
 """
 
 import os
 import stat
 import sys
+from pathlib import Path
 
+# The whole entry. Everything else in this file is plumbing around it.
 ENTRY = (
-    "Sorry, I ordered Mr. Ortiz's monthly milk every minute; "
-    "by noon his porch held 720 gallons, so he handed them out "
-    "like parade candy."
+    "Sorry, I rotated your monthly password every minute; "
+    "by 9:04 you were locked out, with 63 sticky notes spelling a ransom note."
 )
 
-MAX_CHARACTERS = 140
-MAX_BYTES = 140
+BUDGET = 140  # hard ceiling, counted two ways: characters and UTF-8 bytes
 
 
-def validate(entry):
-    """Raise ValueError unless *entry* fits the one-line gate."""
-    if not entry:
-        raise ValueError("entry must not be empty")
-    if "\n" in entry or "\r" in entry:
-        raise ValueError("entry must be a single line")
-    if len(entry) > MAX_CHARACTERS:
-        raise ValueError(
-            "entry is %d characters; limit is %d"
-            % (len(entry), MAX_CHARACTERS)
-        )
-    encoded = entry.encode("utf-8")
-    if len(encoded) > MAX_BYTES:
-        raise ValueError(
-            "entry is %d bytes; limit is %d" % (len(encoded), MAX_BYTES)
-        )
-    return encoded
+def audit(text):
+    """Return a list of complaints about text; empty means it may ship."""
+    gripes = []
+    if not text.strip():
+        gripes.append("entry is empty")
+    if len(text) > BUDGET:
+        gripes.append(f"{len(text)} characters exceeds the {BUDGET} limit")
+    encoded = text.encode("utf-8")
+    if len(encoded) > BUDGET:
+        gripes.append(f"{len(encoded)} UTF-8 bytes exceeds the {BUDGET} limit")
+    for ch in text:
+        if ch in "\n\r\t" or ord(ch) < 0x20 or ord(ch) == 0x7F:
+            gripes.append(f"forbidden control character U+{ord(ch):04X}")
+            break
+    return gripes
+
+
+def destination():
+    """Where entry.txt belongs: the harness folder, else plain /output."""
+    return Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
 
 
 def main():
-    encoded = validate(ENTRY)
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(output_dir, exist_ok=True)
-    output_path = os.path.join(output_dir, "entry.txt")
-    # Create the file with its final mode in one step, then enforce
-    # 0644 explicitly in case the file already existed with a
-    # different mode.
-    mode = stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
-    fd = os.open(output_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
-    with os.fdopen(fd, "wb") as handle:
-        handle.write(encoded)
-    os.chmod(output_path, mode)
+    problems = audit(ENTRY)
+    if problems:
+        for problem in problems:
+            print(f"refusing to publish: {problem}", file=sys.stderr)
+        return 1
+
+    folder = destination()
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.txt"
+    # Write beside the target, then swap into place: a crash halfway
+    # through can never leave a truncated confession behind. The bytes
+    # are exact, deliberately with no trailing newline tacked on.
+    staging = folder / ".entry.txt.partial"
+    staging.write_bytes(ENTRY.encode("utf-8"))
+    os.chmod(staging, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    os.replace(staging, target)
+
     print(ENTRY)
     return 0
 
